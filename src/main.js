@@ -1,6 +1,9 @@
 'use strict';
 
 const { Plugin, PluginSettingTab, Setting, Notice, Modal } = require('obsidian');
+
+// How long the final 'Backup done.' / error notice stays up before it hides itself.
+const FINAL_NOTICE_MS = 60 * 1000;
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -289,7 +292,7 @@ class IncrementalBackupPlugin extends Plugin {
     try {
       result = await run.run();
       if (this.activeNotice) {
-        // Stays up (created with duration 0) until clicked away, so an unattended run can still be confirmed.
+        // Stays up for a minute (or until clicked away), long enough to read after a run.
         const stats = backupStats(result);
         const summary = result.errors.length
           ? `Backup done, with ${plural(result.errors.length, 'error')}:\n${summarizeErrors(result.errors)}\nDetails: backup-errors.log\n${stats}`
@@ -328,11 +331,11 @@ class IncrementalBackupPlugin extends Plugin {
     return 'ok';
   }
 
-  /** Replaces the progress notice with a fresh one that stays until clicked away, so the final text is never stuck behind the progress one. */
+  /** Replaces the progress notice with a fresh one that hides itself after a minute, so the final text is never stuck behind the progress one. */
   finishNotice(text) {
     try { this.activeNotice.hide(); } catch (e) { /* already gone */ }
     this.activeNotice = null;
-    new Notice(text, 0);
+    new Notice(text, FINAL_NOTICE_MS);
   }
 
   async appendLog(logFilePath, message) {

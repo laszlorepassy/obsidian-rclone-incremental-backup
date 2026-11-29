@@ -649,6 +649,7 @@ var require_wake_lock = __commonJS({
 
 // src/main.js
 var { Plugin, PluginSettingTab, Setting, Notice, Modal } = require("obsidian");
+var FINAL_NOTICE_MS = 60 * 1e3;
 var path = require("path");
 var fs = require("fs");
 var fsp = fs.promises;
@@ -960,14 +961,14 @@ ${stats}` + (result.retried.length ? `
     }
     return "ok";
   }
-  /** Replaces the progress notice with a fresh one that stays until clicked away, so the final text is never stuck behind the progress one. */
+  /** Replaces the progress notice with a fresh one that hides itself after a minute, so the final text is never stuck behind the progress one. */
   finishNotice(text) {
     try {
       this.activeNotice.hide();
     } catch (e) {
     }
     this.activeNotice = null;
-    new Notice(text, 0);
+    new Notice(text, FINAL_NOTICE_MS);
   }
   async appendLog(logFilePath, message) {
     if (!logFilePath) return;
